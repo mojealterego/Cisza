@@ -178,7 +178,7 @@ def apply(project: Path) -> None:
     ])
 
     resource_root = common / "commonMain/resources/MR"
-    app_name_pattern = re.compile(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', re.DOTALL)
+    app_name_pattern = re.compile(r'(<string\s+name="app_name"[^>]*>).*?(</string>)', re.DOTALL)
     branded_locales = 0
     for locale_file in resource_root.glob("*/strings.xml"):
         locale_source = locale_file.read_text(encoding="utf-8")
@@ -199,7 +199,15 @@ def apply(project: Path) -> None:
     update(verifier, [
         (
             "base.get('app_name') == 'CISZA Ω' and pl.get('app_name') == 'CISZA Ω'",
-            "base.get('app_name') == 'Omega Silent Chat Ω' and pl.get('app_name') == 'Omega Silent Chat Ω'",
+            "base.get('app_name') == 'Omega Silent Chat Ω' and pl.get('app_name') == 'Omega Silent Chat Ω'\\n"
+            "    locale_app_names = []\\n"
+            "    for locale_path in MR.iterdir():\\n"
+            "        strings_path = locale_path / 'strings.xml'\\n"
+            "        if strings_path.is_file():\\n"
+            "            locale_values = strings(locale_path.name)\\n"
+            "            if 'app_name' in locale_values:\\n"
+            "                locale_app_names.append(locale_values['app_name'])\\n"
+            "    checks.append(('brand name across locale resources', bool(locale_app_names) and all(name == 'Omega Silent Chat Ω' for name in locale_app_names)))",
             "release branding verification",
         )
     ])
