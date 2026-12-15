@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import re
 import sys
 
 
@@ -175,6 +176,24 @@ def apply(project: Path) -> None:
             "Polish product label",
         )
     ])
+
+    resource_root = common / "commonMain/resources/MR"
+    app_name_pattern = re.compile(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', re.DOTALL)
+    branded_locales = 0
+    for locale_file in resource_root.glob("*/strings.xml"):
+        locale_source = locale_file.read_text(encoding="utf-8")
+        locale_updated, count = app_name_pattern.subn(
+            lambda match: match.group(1) + "Omega Silent Chat Ω" + match.group(2),
+            locale_source,
+        )
+        if count > 1:
+            raise PatchError(f"multiple app_name entries in {locale_file}")
+        if count == 1:
+            branded_locales += 1
+            if locale_updated != locale_source:
+                locale_file.write_text(locale_updated, encoding="utf-8", newline="\\n")
+    if branded_locales == 0:
+        raise PatchError("no localized app_name resources found")
 
     verifier = project / "scripts/verify-cisza-source.py"
     update(verifier, [
