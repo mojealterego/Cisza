@@ -17,10 +17,10 @@ class PatchError(RuntimeError):
 
 
 def replace_once(path: Path, source: str, old: str, new: str, label: str) -> str:
+    if new in source:
+        return source
     count = source.count(old)
     if count == 0:
-        if new in source:
-            return source
         raise PatchError(f"{label}: expected source anchor not found in {path}")
     if count != 1:
         raise PatchError(f"{label}: expected exactly one anchor in {path}, found {count}")
@@ -167,6 +167,15 @@ def apply(project: Path) -> None:
             '<string name="app_name">CISZA Ω</string>',
             '<string name="app_name">Omega Silent Chat Ω</string>',
             "Polish product label",
+        )
+    ])
+
+    verifier = project / "scripts/verify-cisza-source.py"
+    update(verifier, [
+        (
+            "base.get('app_name') == 'CISZA Ω' and pl.get('app_name') == 'CISZA Ω'",
+            "base.get('app_name') == 'Omega Silent Chat Ω' and pl.get('app_name') == 'Omega Silent Chat Ω'",
+            "release branding verification",
         )
     ])
 
