@@ -15,7 +15,7 @@
 
 The release patch is applied by `scripts/apply_omega_silent_release.py` after reconstructing the pinned source tree. It arms the three-attempt guard on first initialization, requests profile and SMP-queue deletion through SimpleX `apiDeleteUser(..., delSMPQueues = true)`, then requests Android to clear this installation's private app data.
 
-Remote queue deletion requires network connectivity. The app cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or all remote attachment copies. Do not treat the procedure as a guarantee of worldwide data erasure.
+Remote queue deletion requires network connectivity. Profiles whose remote deletion requires an unavailable hidden-profile password may remain. The app cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or all remote attachment copies. Do not treat the procedure as a guarantee of worldwide data erasure.
 
 ## Source and build
 
