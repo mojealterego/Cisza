@@ -1,0 +1,142 @@
+name: Omega Silent Chat Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "docs/OMEGA_SILENT_CHAT_RELEASE_1.md"
+      - "scripts/**"
+      - "overlay/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: omega-silent-chat-android-main
+  cancel-in-progress: false
+
+jobs:
+  build-arm64:
+    if: github.repository == 'mojealterego/Cisza' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Configure Git identity for verified local source import
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test "$(git branch --show-current)" = "main"
+
+      - name: Reconstruct the pinned source tree
+        run: bash scripts/import-full-source.sh --upstream
+
+      - name: Apply Omega Silent Chat release patch
+        run: python3 scripts/apply_omega_silent_release.py project
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl zip unzip kotlin
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager             "platforms;android-35"             "build-tools;35.0.0"             "ndk;23.1.7779620"             "cmake;3.22.1"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+
+      - name: Verify source, localization and three-attempt policy
+        run: |
+          python3 project/scripts/verify-cisza-source.py
+          bash project/scripts/test-cisza-guard.sh
+
+      - name: Cache stable preview signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: omega-silent-chat-preview-debug-signing-v1
+
+      - name: Prepare Gradle wrapper command for upstream builder
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$GITHUB_WORKSPACE/project/apps/multiplatform/gradlew" > "$HOME/.local/bin/gradle"
+          chmod 0755 "$HOME/.local/bin/gradle"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build native Haskell libraries and FOSS APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          builder="project/scripts/android/build-android.sh"
+          test -f "$builder"
+          python3 - "$builder" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old = 'tmp="$(mktemp -d -t)"'
+          new = 'tmp="$(mktemp -d)"'
+          if old in source:
+              source = source.replace(old, new, 1)
+              path.write_text(source)
+          elif new not in source:
+              raise SystemExit("Unexpected upstream mktemp line; refusing to patch")
+          PY
+          version_code="$(sed -n 's/^android.version_code=//p' project/apps/multiplatform/gradle.properties | head -n1)"
+          [[ "$version_code" =~ ^[0-9]+$ ]]
+          cd project
+          ARCHES=aarch64 scripts/android/build-android.sh -s -g "$version_code"
+
+      - name: Sign and verify installable preview APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          unsigned="$GITHUB_WORKSPACE/project/simplex-chat-arm64-v8a.apk"
+          test -s "$unsigned"
+          mkdir -p "$HOME/.android"
+          if [[ ! -s "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -v               -keystore "$HOME/.android/debug.keystore"               -storepass android               -alias androiddebugkey               -keypass android               -keyalg RSA               -keysize 2048               -validity 10000               -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          output="$RUNNER_TEMP/Omega-Silent-Chat-0.1.0-arm64.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign             --ks "$HOME/.android/debug.keystore"             --ks-key-alias androiddebugkey             --ks-pass pass:android             --key-pass pass:android             --out "$output" "$unsigned"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$output"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$output" | grep -q "name='pl.omega.cisza'"
+          sha256sum "$output" > "$output.sha256"
+          echo "apk_path=$output" >> "$GITHUB_OUTPUT"
+          echo "sha_path=$output.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omega-silent-chat-android-arm64-preview
+          path: |
+            ${{ steps.apk.outputs.apk_path }}
+            ${{ steps.apk.outputs.sha_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish installable preview APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="omega-preview-0.1.0.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag"             "${{ steps.apk.outputs.apk_path }}"             "${{ steps.apk.outputs.sha_path }}"             --repo "$GITHUB_REPOSITORY"             --title "Omega Silent Chat Ω — Android arm64 preview ${GITHUB_RUN_NUMBER}"             --notes "Automated arm64 preview build from main. Debug-key signed for installation/testing; not a production-signed release. See docs/OMEGA_SILENT_CHAT_RELEASE_1.md for scope and security limitations."             --prerelease
