@@ -18,10 +18,11 @@ For a new installation, the release patch arms the three-attempt guard by defaul
 ## Destruction sequence
 
 1. Block further authentication and keep the guard terminal.
-2. For the active SimpleX profile, call `apiDeleteUser(activeUser, delSMPQueues = true, viewPwd = null)` to request profile removal and deletion of that profile's SMP queues.
-3. Stop the active chat controller where possible.
-4. Remove the app-managed password aliases and request Android to clear this installation's private application data.
-5. Do not retain message bodies, PINs, emergency codes, queue addresses or server responses in diagnostics.
+2. Collect the active profile and every profile currently known to the app, deduplicate them by host and profile ID, and call `apiDeleteUser(profile, delSMPQueues = true, viewPwd = null)` for each. The active profile is processed last.
+3. Continue the best-effort loop if one profile deletion fails; do not write private profile or queue details to diagnostics.
+4. Stop the active chat controller where possible.
+5. Remove the app-managed password aliases and request Android to clear this installation's private application data.
+6. Do not retain message bodies, PINs, emergency codes, queue addresses or server responses in diagnostics.
 
 The account deletion request is best-effort over the network. A device without connectivity cannot send queue-deletion commands. The client cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or files outside its private storage. The XFTP protocol has a separate file-deletion operation; this release flow does not claim that every remote attachment copy is erased. The release must never describe this as guaranteed worldwide deletion.
 
