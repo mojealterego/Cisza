@@ -1,0 +1,34 @@
+# Omega Silent Chat Ω — release 1.0 decision record
+
+## Product and first-release scope
+
+- Product name: **Omega Silent Chat Ω**.
+- Android-first release, application ID remains `pl.omega.cisza` for this first build.
+- Default interface language: Polish.
+- Other languages: retain the existing upstream language catalog and allow language selection.
+- First release: one-to-one conversations, text, existing attachment/call capabilities inherited from the pinned SimpleX client where verified.
+- Group conversations, Mesh, local AI and advanced memory are explicitly deferred to later updates.
+
+## Unauthorized-access policy
+
+The account-protection threshold is exactly **three consecutive incorrect application-PIN attempts**. The third attempt is checked once; a correct third PIN restores the counter and never triggers deletion. A third incorrect PIN moves the guard into a durable terminal state. The user-configured emergency/destruct code invokes the same destruction flow immediately.
+
+For a new installation, the release patch arms the three-attempt guard by default. The guard state is persisted in Android Keystore-protected AES-GCM storage. Authentication is fail-closed if the state or its key is missing, corrupt, or cannot be durably updated.
+
+## Destruction sequence
+
+1. Block further authentication and keep the guard terminal.
+2. For the active SimpleX profile, call `apiDeleteUser(activeUser, delSMPQueues = true, viewPwd = null)` to request profile removal and deletion of that profile's SMP queues.
+3. Stop the active chat controller where possible.
+4. Remove the app-managed password aliases and request Android to clear this installation's private application data.
+5. Do not retain message bodies, PINs, emergency codes, queue addresses or server responses in diagnostics.
+
+The account deletion request is best-effort over the network. A device without connectivity cannot send queue-deletion commands. The client cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or files outside its private storage. The XFTP protocol has a separate file-deletion operation; this release flow does not claim that every remote attachment copy is erased. The release must never describe this as guaranteed worldwide deletion.
+
+## Build and verification
+
+The workflow reconstructs the exact pinned SimpleX 7.0.2 source tree plus the existing CISZA overlay, applies `scripts/apply_omega_silent_release.py`, builds the Android native Haskell libraries with the upstream Nix derivations, and compiles the arm64 FOSS APK.
+
+The first automated APK is a **preview/debug-key-signed build**, not a production-signed release. Production distribution requires a stable private signing key kept outside the repository and protected release secrets. Do not distribute an unsigned APK as installable.
+
+Required checks: deterministic three-attempt policy tests, source/resource validation, Gradle FOSS build, APK signature verification and package-ID verification. Device E2E and real-server remote-deletion confirmation remain separate release gates.
