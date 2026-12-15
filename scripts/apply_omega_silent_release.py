@@ -198,8 +198,8 @@ def apply(project: Path) -> None:
     verifier = project / "scripts/verify-cisza-source.py"
     update(verifier, [
         (
-            "base.get('app_name') == 'CISZA Ω' and pl.get('app_name') == 'CISZA Ω'",
-            "base.get('app_name') == 'Omega Silent Chat Ω' and pl.get('app_name') == 'Omega Silent Chat Ω'\\n"
+            "    checks.append(('brand name', base.get('app_name') == 'CISZA Ω' and pl.get('app_name') == 'CISZA Ω'))",
+            "    checks.append(('brand name', base.get('app_name') == 'Omega Silent Chat Ω' and pl.get('app_name') == 'Omega Silent Chat Ω'))\\n"
             "    locale_app_names = []\\n"
             "    for locale_path in MR.iterdir():\\n"
             "        strings_path = locale_path / 'strings.xml'\\n"
