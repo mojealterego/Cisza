@@ -37,7 +37,13 @@ def main():
     checks.append(('license retained', 'GNU AFFERO GENERAL PUBLIC LICENSE' in (ROOT/'LICENSE').read_text()[:400]))
     security = MP/'common/src/androidMain/kotlin/chat/simplex/common/security'
     checks.append(('guard policy and Keystore implementation', (security/'AttemptPolicy.kt').is_file() and (security/'CiszaGuard.kt').is_file()))
-    checks.append(('platform authentication integrated', 'ciszaGuardAuthenticate' in (MP/'common/src/commonMain/kotlin/chat/simplex/common/views/localauth/LocalAuthView.kt').read_text()))
+    local_auth = (MP/'common/src/commonMain/kotlin/chat/simplex/common/views/localauth/LocalAuthView.kt').read_text()
+    guard_bridge = (MP/'common/src/commonMain/kotlin/chat/simplex/common/security/CiszaGuardBridge.kt').read_text()
+    guard_android = (MP/'common/src/androidMain/kotlin/chat/simplex/common/security/CiszaGuard.kt').read_text()
+    checks.append(('platform authentication integrated', 'ciszaGuardAuthenticate' in local_auth))
+    checks.append(('terminal deletion retries when network returns', 'ciszaGuardIsErasePending' in local_auth and 'snapshotFlow { m.networkInfo.value.online }' in local_auth and 'ciszaGuardIsErasePending' in guard_bridge))
+    checks.append(('guard Keystore key removed before local wipe', 'fun destroyKey(): Boolean' in guard_android and 'guardKeyRemoved' in guard_android))
+    checks.append(('local wipe requires confirmed remote deletion and core shutdown', 'if (!allRemoteDeletesAccepted)' in local_auth and 'stopChatAsync(m)' in local_auth and 'if (!stopped || m.chatRunning.value == true)' in local_auth))
     for name, okay in checks:
         print(('PASS' if okay else 'FAIL') + ' ' + name)
     print(f'Polish localization: {len(set(base)&set(pl))}/{len(base)}; placeholder mismatches: {len(format_errors)}')
