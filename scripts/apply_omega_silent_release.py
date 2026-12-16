@@ -148,7 +148,7 @@ def apply(project: Path) -> None:
 
     update(bridge_common, [
         (
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
             "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
             "platform deletion bridge",
         )
@@ -157,7 +157,7 @@ def apply(project: Path) -> None:
     update(bridge_android, [
         (
             "actual fun ciszaGuardDisarmOnLockChange() {\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.disable(it) }\n}",
-            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.eraseLocalData(it) } ?: false",
+            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.eraseLocalData(it) } ?: false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.triggerEmergency(it) } ?: false",
             "Android-only wipe bridge and non-disarmable guard",
         )
     ])
@@ -165,7 +165,7 @@ def apply(project: Path) -> None:
     update(bridge_desktop, [
         (
             "actual fun ciszaGuardDisarmOnLockChange() = Unit",
-            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean = false",
+            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean = false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean = false",
             "desktop actual for Android-only wipe bridge",
         )
     ])
@@ -173,7 +173,7 @@ def apply(project: Path) -> None:
     update(auth_file, [
         (
             "import chat.simplex.common.security.ciszaGuardAuthenticate",
-            "import chat.simplex.common.security.ciszaGuardAuthenticate\nimport chat.simplex.common.security.ciszaGuardEraseLocalData",
+            "import chat.simplex.common.security.ciszaGuardAuthenticate\nimport chat.simplex.common.security.ciszaGuardEraseLocalData\nimport chat.simplex.common.security.ciszaGuardTriggerEmergency",
             "common platform erasure bridge import",
         ),
         (
@@ -183,7 +183,7 @@ def apply(project: Path) -> None:
         ),
         (
             "        deleteStorageAndRestart(m, sdPassword) { r ->\n          authRequest.completed(r)\n        }",
-            "        destroyAccountForSecurityEvent(m) { result ->\n          authRequest.completed(result)\n        }",
+            "        if (ciszaGuardTriggerEmergency()) {\n          destroyAccountForSecurityEvent(m) { result ->\n            authRequest.completed(result)\n          }\n        } else {\n          authRequest.completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_locked)))\n        }",
             "route alarm code through account destruction",
         ),
         (
@@ -532,6 +532,20 @@ def apply(project: Path) -> None:
             "  }\n"
             "  checkCase(\"failed wipe remains locked\") {",
             "idempotent deletion retry regression test",
+        ),
+        (
+            "  checkCase(\"failed wipe remains locked\") {",
+            "  checkCase(\"emergency code sets irreversible terminal state\") {\n"
+            "    val store = MemoryStore(GuardState(false, 3, false))\n"
+            "    val policy = AttemptPolicy(store) { error(\"emergency must not call erase callback\") }\n"
+            "    policy.triggerErase()\n"
+            "    check(store.state == GuardState(true, 0, true))\n"
+            "    policy.triggerErase()\n"
+            "    check(store.state == GuardState(true, 0, true))\n"
+            "    check(policy.authenticate { error(\"terminal state must not verify\") } == GuardResult.ERASE_REQUESTED)\n"
+            "  }\n"
+            "  checkCase(\"failed wipe remains locked\") {",
+            "emergency-code terminal-state regression test",
         ),
     ])
 
