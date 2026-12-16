@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "apply_omega_silent_release.py"
+SPEC = importlib.util.spec_from_file_location("omega_release_patch", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"Unable to load release patch module: {SCRIPT}")
+PATCH = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PATCH)
+
+
+class ReleasePatchPrimitiveTests(unittest.TestCase):
+    def test_replace_once_is_idempotent(self) -> None:
+        source = "alpha\nbeta\n"
+        updated = PATCH.replace_once(Path("fixture.txt"), source, "beta", "gamma", "fixture")
+        self.assertEqual(updated, "alpha\ngamma\n")
+        self.assertEqual(PATCH.replace_once(Path("fixture.txt"), updated, "beta", "gamma", "fixture"), updated)
+
+    def test_replace_once_rejects_missing_anchor(self) -> None:
+        with self.assertRaises(PATCH.PatchError):
+            PATCH.replace_once(Path("fixture.txt"), "alpha", "missing", "gamma", "fixture")
+
+    def test_replace_once_rejects_ambiguous_anchor(self) -> None:
+        with self.assertRaises(PATCH.PatchError):
+            PATCH.replace_once(Path("fixture.txt"), "x x", "x", "y", "fixture")
+
+    def test_update_does_not_rewrite_unchanged_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fixture.txt"
+            path.write_text("alpha\n", encoding="utf-8")
+            before = path.stat().st_mtime_ns
+            PATCH.update(path, [("missing", "unused", "already applied")])
+            self.assertEqual(path.read_text(encoding="utf-8"), "alpha\n")
+            self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_update_region_replaces_only_the_named_region(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "fixture.kt"
+            path.write_text("head\nSTART\nold\nEND\ntail\n", encoding="utf-8")
+            PATCH.update_region(path, "START", "END", "new\n", "RELEASE_MARKER", "fixture")
+            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nEND\ntail\n")
+            PATCH.update_region(path, "START", "END", "different\n", "RELEASE_MARKER", "fixture")
+            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nEND\ntail\n")
+
+    def test_add_string_is_idempotent_and_escapes_ampersands(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "strings.xml"
+            path.write_text(
+                '<resources>\n  <string name="anchor">Anchor</string>\n</resources>\n',
+                encoding="utf-8",
+            )
+            PATCH.add_string(path, "new_key", "A & B", "anchor")
+            once = path.read_text(encoding="utf-8")
+            self.assertIn('<string name="new_key">A &amp; B</string>', once)
+            PATCH.add_string(path, "new_key", "different", "anchor")
+            self.assertEqual(path.read_text(encoding="utf-8"), once)
+
+
+if __name__ == "__main__":
+    unittest.main()
