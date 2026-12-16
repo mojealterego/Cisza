@@ -21,9 +21,19 @@ concurrency:
 jobs:
   build-arm64:
     if: github.repository == 'mojealterego/Cisza' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
+      - name: Runner diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Runner: ${RUNNER_NAME:-unknown}"
+          echo "Image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+          uname -a
+          df -h /
+          test -w "$GITHUB_WORKSPACE"
+
       - name: Checkout main
         uses: actions/checkout@v4
         with:
