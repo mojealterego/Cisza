@@ -28,8 +28,15 @@ fun LocalAuthView(m: ChatModel, authRequest: LocalAuthRequest) {
   LaunchedEffect(authRequest) {
     if (ciszaGuardIsErasePending()) {
       allowToReact.value = false
-      destroyAccountForSecurityEvent(m) { result ->
-        authRequest.completed(result)
+      var deletionInFlight = false
+      snapshotFlow { m.networkInfo.value.online }.collect { online ->
+        if (online && !deletionInFlight) {
+          deletionInFlight = true
+          destroyAccountForSecurityEvent(m) { result ->
+            if (result is LAResult.Error) deletionInFlight = false
+            authRequest.completed(result)
+          }
+        }
       }
     }
   }
