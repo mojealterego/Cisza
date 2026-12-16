@@ -7,6 +7,7 @@ idempotent, validates every anchor, and never modifies the upstream cryptography
 from __future__ import annotations
 
 import argparse
+import html
 from pathlib import Path
 import re
 import sys
@@ -70,7 +71,7 @@ def add_string(path: Path, key: str, value: str, after_key: str) -> None:
     line_end = source.find("\n", position)
     if line_end < 0:
         raise PatchError(f"resource insertion line malformed in {path}")
-    escaped = value.replace("&", "&amp;").replace("'", "\\'")
+    escaped = html.escape(value, quote=False)
     source = source[:line_end + 1] + f'  <string name="{key}">{escaped}</string>\n' + source[line_end + 1:]
     path.write_text(source, encoding="utf-8", newline="\n")
 
