@@ -60,6 +60,19 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
             PATCH.add_string(path, "new_key", "different", "anchor")
             self.assertEqual(path.read_text(encoding="utf-8"), once)
 
+    def test_emergency_code_disables_submit_before_account_deletion(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            '"        allowToReact.value = false\\n        if (ciszaGuardTriggerEmergency()) {',
+            source,
+        )
+
+    def test_guard_key_must_be_removed_before_android_data_clear(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("fun destroyKey(): Boolean", source)
+        self.assertIn("if (!guardKeyRemoved) return false", source)
+        self.assertIn("EncryptedGuardStore(context.applicationContext).destroyKey()", source)
+
 
 if __name__ == "__main__":
     unittest.main()
