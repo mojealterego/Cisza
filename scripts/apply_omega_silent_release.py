@@ -98,6 +98,11 @@ def apply(project: Path) -> None:
             "default three-attempt state",
         ),
         (
+            "internal val DEFAULT_GUARD_STATE = GuardState(enabled = true, remaining = 3, terminal = false)\n\ninternal interface GuardStateStore {",
+            "internal val DEFAULT_GUARD_STATE = GuardState(enabled = true, remaining = 3, terminal = false)\n\ninternal fun migrateGuardState(state: GuardState): GuardState =\n  if (state.enabled || state.terminal) state else DEFAULT_GUARD_STATE\n\ninternal interface GuardStateStore {",
+            "migrate legacy disabled guard state",
+        ),
+        (
             "if (current.terminal || (current.enabled && current.remaining == 0)) return GuardResult.LOCKED",
             "if (current.terminal || (current.enabled && current.remaining == 0)) return GuardResult.ERASE_REQUESTED",
             "resume pending destruction after process restart",
@@ -119,6 +124,11 @@ def apply(project: Path) -> None:
             "val initial = GuardState(enabled = false, remaining = 3, terminal = false)",
             "val initial = DEFAULT_GUARD_STATE",
             "arm guard by default on first initialization",
+        ),
+        (
+            "    return GuardState(payload[1].toInt() == 1, payload[2].toInt(), payload[3].toInt() == 1)",
+            "    val decoded = GuardState(payload[1].toInt() == 1, payload[2].toInt(), payload[3].toInt() == 1)\n    val migrated = migrateGuardState(decoded)\n    if (migrated != decoded) save(migrated)\n    return migrated",
+            "migrate previously stored disabled guard state",
         ),
         (
             "val policy = AttemptPolicy(EncryptedGuardStore(appContext)) { eraseOwnAppData(appContext) }",
@@ -521,6 +531,13 @@ def apply(project: Path) -> None:
             "fun main() {\n"
             "  checkCase(\"fresh installation arms exactly three attempts\") {\n"
             "    check(DEFAULT_GUARD_STATE == GuardState(enabled = true, remaining = 3, terminal = false))\n"
+            "  }\n"
+            "  checkCase(\"legacy disabled guard state migrates to the mandatory three-attempt policy\") {\n"
+            "    check(migrateGuardState(GuardState(false, 3, false)) == DEFAULT_GUARD_STATE)\n"
+            "    val locked = GuardState(true, 0, true)\n"
+            "    check(migrateGuardState(locked) == locked)\n"
+            "    val active = GuardState(true, 2, false)\n"
+            "    check(migrateGuardState(active) == active)\n"
             "  }",
             "default three-attempt regression test",
         ),
@@ -564,7 +581,7 @@ def apply(project: Path) -> None:
     if manifest.is_file():
         manifest_text = manifest.read_text(encoding="utf-8")
         manifest_text = manifest_text.replace('"product": "CISZA Ω Secure Messenger"', '"product": "Omega Silent Chat Ω"')
-        manifest_text = manifest_text.replace('"policy_jvm_tests": 16', '"policy_jvm_tests": 19')
+        manifest_text = manifest_text.replace('"policy_jvm_tests": 16', '"policy_jvm_tests": 20')
         manifest_text = manifest_text.replace('"android_apk_build": "blocked: missing SDK, Gradle distribution and native Haskell libraries"',
                                               '"android_apk_build": "pending automated build verification"')
         manifest.write_text(manifest_text, encoding="utf-8", newline="\n")
