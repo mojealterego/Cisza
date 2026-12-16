@@ -7,7 +7,7 @@
 - Default interface language: Polish.
 - Other languages: retain the existing upstream language catalog and allow language selection.
 - First release: one-to-one conversations, text, existing attachment/call capabilities inherited from the pinned SimpleX client where verified.
-- Group conversations, Mesh, local AI and advanced memory are explicitly deferred to later updates.
+- No new group-chat, Mesh, local AI or advanced-memory work is planned for this first build. Existing group features inherited unchanged from SimpleX 7.0.2 may still be visible; they are not part of this release's acceptance tests.
 
 ## Unauthorized-access policy
 
@@ -24,7 +24,7 @@ For a new installation, the release patch arms the three-attempt guard by defaul
 5. Remove the app-managed password aliases and request Android to clear this installation's private application data.
 6. Do not retain message bodies, PINs, emergency codes, queue addresses or server responses in diagnostics.
 
-The account deletion request is best-effort over the network. A device without connectivity cannot send queue-deletion commands. The client cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or files outside its private storage. The XFTP protocol has a separate file-deletion operation; this release flow does not claim that every remote attachment copy is erased. The release must never describe this as guaranteed worldwide deletion.
+The account deletion request is best-effort over the network. If any profile/queue deletion call fails (for example while offline), the guard remains in an irreversible terminal state, chat access stays blocked, and startup retries the deletion flow on the next launch without checking the PIN again. Local database/password keys are not cleared until all locally known deletion requests have been accepted. A device without connectivity cannot send queue-deletion commands. The client cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or files outside its private storage. The XFTP protocol has a separate file-deletion operation; this release flow does not claim that every remote attachment copy is erased. The release must never describe this as guaranteed worldwide deletion.
 
 ## Build and verification
 
