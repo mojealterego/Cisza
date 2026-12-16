@@ -231,7 +231,14 @@ def apply(project: Path) -> None:
       completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_erase_requested)))
       return@withLongRunningApi
     }
-    runCatching { m.controller.apiStopChat() }
+    if (m.chatRunning.value == true) {
+      val stopped = runCatching { stopChatAsync(m); true }.getOrDefault(false)
+      if (!stopped || m.chatRunning.value == true) {
+        Log.e(TAG, "Chat core did not confirm shutdown; local data wipe was withheld")
+        completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_erase_requested)))
+        return@withLongRunningApi
+      }
+    }
     val wipeRequested = runCatching { ciszaGuardEraseLocalData() }.getOrDefault(false)
     if (!wipeRequested) Log.e(TAG, "Local application data wipe could not be requested")
     completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_erase_requested)))
