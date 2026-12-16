@@ -69,6 +69,7 @@ jobs:
             set -euo pipefail
             python3 project/scripts/verify-cisza-source.py
             bash project/scripts/test-cisza-guard.sh
+            bash project/scripts/typecheck-cisza-android.sh
       - run:
           name: Prepare Gradle wrapper command
           command: |
