@@ -164,8 +164,7 @@ def apply(project: Path) -> None:
 
     update(bridge_common, [
         (
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Called only after lock-mode transition has already been authorized. */",
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Read the terminal intent without consuming an authentication attempt. */\nexpect fun ciszaGuardIsErasePending(): Boolean\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
             "platform deletion bridge",
         )
     ])
@@ -173,7 +172,7 @@ def apply(project: Path) -> None:
     update(bridge_android, [
         (
             "actual fun ciszaGuardDisarmOnLockChange() {\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.disable(it) }\n}",
-            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.eraseLocalData(it) } ?: false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.triggerEmergency(it) } ?: false",
+            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardIsErasePending(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.isErasePending(it) } ?: false\n\nactual fun ciszaGuardEraseLocalData(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.eraseLocalData(it) } ?: false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean =\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.triggerEmergency(it) } ?: false",
             "Android-only wipe bridge and non-disarmable guard",
         )
     ])
@@ -181,7 +180,7 @@ def apply(project: Path) -> None:
     update(bridge_desktop, [
         (
             "actual fun ciszaGuardDisarmOnLockChange() = Unit",
-            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardEraseLocalData(): Boolean = false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean = false",
+            "actual fun ciszaGuardDisarmOnLockChange() = Unit\n\nactual fun ciszaGuardIsErasePending(): Boolean = false\n\nactual fun ciszaGuardEraseLocalData(): Boolean = false\n\nactual fun ciszaGuardTriggerEmergency(): Boolean = false",
             "desktop actual for Android-only wipe bridge",
         )
     ])
@@ -189,7 +188,7 @@ def apply(project: Path) -> None:
     update(auth_file, [
         (
             "import chat.simplex.common.security.ciszaGuardAuthenticate",
-            "import chat.simplex.common.security.ciszaGuardAuthenticate\nimport chat.simplex.common.security.ciszaGuardEraseLocalData\nimport chat.simplex.common.security.ciszaGuardTriggerEmergency",
+            "import chat.simplex.common.security.ciszaGuardAuthenticate\nimport chat.simplex.common.security.ciszaGuardIsErasePending\nimport chat.simplex.common.security.ciszaGuardEraseLocalData\nimport chat.simplex.common.security.ciszaGuardTriggerEmergency",
             "common platform erasure bridge import",
         ),
         (
