@@ -73,6 +73,19 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
         self.assertIn("if (!guardKeyRemoved) return false", source)
         self.assertIn("EncryptedGuardStore(context.applicationContext).destroyKey()", source)
 
+    def test_terminal_deletion_retries_when_network_returns(self) -> None:
+        auth_overlay = SCRIPT.parents[1] / "overlay/apps/multiplatform/common/src/commonMain/kotlin/chat/simplex/common/views/localauth/LocalAuthView.kt"
+        source = auth_overlay.read_text(encoding="utf-8")
+        self.assertIn("LaunchedEffect(authRequest)", source)
+        self.assertIn("ciszaGuardIsErasePending()", source)
+        self.assertIn("snapshotFlow { m.networkInfo.value.online }", source)
+
+    def test_local_wipe_requires_confirmed_chat_shutdown(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("if (!allRemoteDeletesAccepted)", source)
+        self.assertIn("val stopped = runCatching { stopChatAsync(m); true }.getOrDefault(false)", source)
+        self.assertIn("if (!stopped || m.chatRunning.value == true)", source)
+
 
 if __name__ == "__main__":
     unittest.main()
