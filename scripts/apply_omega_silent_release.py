@@ -200,7 +200,7 @@ def apply(project: Path) -> None:
       activeUser != null && profile.userId == activeUser.userId &&
         profile.remoteHostId == activeUser.remoteHostId
     } + listOfNotNull(activeUser)).distinctBy { it.remoteHostId to it.userId }
-    var allRemoteDeletesAccepted = profiles.isNotEmpty()
+    var allRemoteDeletesAccepted = true
     for (profile in profiles) {
       try {
         // Request server-side profile and SMP queue deletion. Never log identifiers or payloads.
