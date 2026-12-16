@@ -137,7 +137,7 @@ def apply(project: Path) -> None:
         ),
         (
             "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
-            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    runCatching { KeyStore.getInstance(\"AndroidKeyStore\").apply { load(null); deleteEntry(\"pl.omega.cisza.guard.counter.v1\") } }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
+            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
             "remove guard keystore alias before private-data wipe",
         ),
         (
