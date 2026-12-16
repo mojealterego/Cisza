@@ -7,8 +7,8 @@ jobs:
     resource_class: large
     working_directory: ~/project
     environment:
-      ANDROID_HOME: /opt/android-sdk
-      ANDROID_SDK_ROOT: /opt/android-sdk
+      ANDROID_HOME: /home/circleci/android-sdk
+      ANDROID_SDK_ROOT: /home/circleci/android-sdk
       NIX_CONFIG: "experimental-features = nix-command flakes\nsandbox = false"
     steps:
       - checkout
