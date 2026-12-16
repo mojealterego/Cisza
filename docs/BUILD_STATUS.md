@@ -14,7 +14,7 @@
 
 ## Blokada APK
 
-Ostatnia próba Actions: [run 49746753417](https://github.com/mojealterego/Cisza/actions/runs/49746753417).
+Ostatnia próba Actions: [run 49747101059](https://github.com/mojealterego/Cisza/actions/runs/49747101059), job `153249265472`, commit `3d5e8b19d8599e4ea6b99427f342406b6ab8b0e2`.
 
 Metadane joba pokazują:
 - `runner_id = 0`;
