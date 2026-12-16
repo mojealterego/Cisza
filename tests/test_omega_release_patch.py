@@ -32,9 +32,9 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
     def test_update_does_not_rewrite_unchanged_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "fixture.txt"
-            path.write_text("alpha\n", encoding="utf-8")
+            path.write_text("gamma\n", encoding="utf-8")
             before = path.stat().st_mtime_ns
-            PATCH.update(path, [("missing", "unused", "already applied")])
+            PATCH.update(path, [("beta", "gamma", "already applied")])
             self.assertEqual(path.read_text(encoding="utf-8"), "alpha\n")
             self.assertEqual(path.stat().st_mtime_ns, before)
 
@@ -42,10 +42,10 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "fixture.kt"
             path.write_text("head\nSTART\nold\nEND\ntail\n", encoding="utf-8")
-            PATCH.update_region(path, "START", "END", "new\n", "RELEASE_MARKER", "fixture")
-            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nEND\ntail\n")
+            PATCH.update_region(path, "START", "END", "new\nRELEASE_MARKER\n", "RELEASE_MARKER", "fixture")
+            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nRELEASE_MARKER\nEND\ntail\n")
             PATCH.update_region(path, "START", "END", "different\n", "RELEASE_MARKER", "fixture")
-            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nEND\ntail\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nRELEASE_MARKER\nEND\ntail\n")
 
     def test_add_string_is_idempotent_and_escapes_ampersands(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
