@@ -147,13 +147,18 @@ def apply(project: Path) -> None:
         ),
         (
             "  private fun key(): SecretKey = keyStore.getKey(alias, null) as? SecretKey",
-            "  /** Remove the terminal guard key only after all remote deletion requests are accepted. */\n  fun destroyKey(): Boolean = runCatching {\n    if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)\n    !keyStore.containsAlias(alias)\n  }.getOrDefault(false)\n\n  private fun key(): SecretKey = keyStore.getKey(alias, null) as? SecretKey",
+            "  /** Remove the terminal guard key only after all remote deletion requests are accepted. */\n  fun destroyKey(): Boolean = runCatching {\n    if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)\n    !keyStore.containsAlias(alias)\n  }.getOrDefault(false)\n\n  /** Restore a durable terminal record if Android refuses the final private-data wipe. */\n  fun restoreTerminalState(): Boolean = runCatching {\n    if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)\n    generateKey()\n    save(GuardState(enabled = true, remaining = 0, terminal = true))\n    true\n  }.getOrDefault(false)\n\n  private fun key(): SecretKey = keyStore.getKey(alias, null) as? SecretKey",
             "add explicit guard-keystore alias destruction",
         ),
         (
             "    // Best-effort removal of SimpleX-managed Keystore aliases, then Android's private-data wipe.\n    // Data stored by peers, external backups and SAF files are outside this application's control.\n    runCatching { DatabaseUtils.ksDatabasePassword.remove() }",
-            "    // Do not clear the app unless the terminal guard key can also be removed.\n    // This path is reached only after all known remote account deletions were accepted.\n    val guardKeyRemoved = runCatching { EncryptedGuardStore(context.applicationContext).destroyKey() }.getOrDefault(false)\n    if (!guardKeyRemoved) return false\n    // Best-effort removal of SimpleX-managed Keystore aliases, then Android's private-data wipe.\n    // Data stored by peers, external backups and SAF files are outside this application's control.\n    runCatching { DatabaseUtils.ksDatabasePassword.remove() }",
+            "    // Do not clear the app unless the terminal guard key can also be removed.\n    // This path is reached only after all known remote account deletions were accepted.\n    val appContext = context.applicationContext\n    val guardKeyRemoved = runCatching { EncryptedGuardStore(appContext).destroyKey() }.getOrDefault(false)\n    if (!guardKeyRemoved) return false\n    // Best-effort removal of SimpleX-managed Keystore aliases, then Android's private-data wipe.\n    // Data stored by peers, external backups and SAF files are outside this application's control.\n    runCatching { DatabaseUtils.ksDatabasePassword.remove() }",
             "remove guard keystore alias before private-data wipe",
+        ),
+        (
+            "    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager\n      ?: return false\n    return manager.clearApplicationUserData()",
+            "    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager\n    val wipeRequested = manager?.let { runCatching { it.clearApplicationUserData() }.getOrDefault(false) } ?: false\n    if (!wipeRequested) {\n      val restored = runCatching { EncryptedGuardStore(appContext).restoreTerminalState() }.getOrDefault(false)\n      synchronized(this) {\n        policyInstance = if (restored) AttemptPolicy(EncryptedGuardStore(appContext)) { true } else null\n      }\n    }\n    return wipeRequested",
+            "restore terminal state when Android refuses the local data wipe",
         ),
         (
             "  private fun eraseOwnAppData(context: Context): Boolean {",
