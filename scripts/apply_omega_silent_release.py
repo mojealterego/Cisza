@@ -148,7 +148,7 @@ def apply(project: Path) -> None:
 
     update(bridge_common, [
         (
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Called only after lock-mode transition has already been authorized. */",
             "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
             "platform deletion bridge",
         )
@@ -235,26 +235,25 @@ def apply(project: Path) -> None:
 
     show_lock_notice = """  fun showLANotice(laNoticeShown: SharedPreference<Boolean>) {
     Log.d(TAG, "showLANotice")
-    if (!laNoticeShown.get()) {
-      if (appPlatform.isAndroid) {
-        // The Android first-run gate requires both an app PIN and a distinct emergency code.
-        // If the process is interrupted between setup screens, startup resumes the missing step.
-        if (appPrefs.performLA.get()) setEmergencyPasscode() else setPasscode()
-      } else if (!appPrefs.performLA.get()) {
-        laNoticeShown.set(true)
-        AlertManager.shared.showAlertDialog(
-          title = generalGetString(MR.strings.la_notice_title_simplex_lock),
-          text = generalGetString(MR.strings.la_notice_to_protect_your_information_turn_on_simplex_lock_you_will_be_prompted_to_complete_authentication_before_this_feature_is_enabled),
-          confirmText = generalGetString(MR.strings.la_notice_turn_on),
-          onConfirm = {
-            laNoticeShown.set(true)
-            withBGApi { setPasscode() }
-          },
-          onDismiss = { AlertManager.shared.hideAlert() }
-        )
-      } else {
-        laNoticeShown.set(true)
+    if (appPlatform.isAndroid) {
+      // Enforce both credentials even for installs upgraded from a previous CISZA preview.
+      when {
+        !appPrefs.performLA.get() -> setPasscode()
+        !appPrefs.selfDestruct.get() -> setEmergencyPasscode()
+        else -> laNoticeShown.set(true)
       }
+    } else if (!laNoticeShown.get() && !appPrefs.performLA.get()) {
+      laNoticeShown.set(true)
+      AlertManager.shared.showAlertDialog(
+        title = generalGetString(MR.strings.la_notice_title_simplex_lock),
+        text = generalGetString(MR.strings.la_notice_to_protect_your_information_turn_on_simplex_lock_you_will_be_prompted_to_complete_authentication_before_this_feature_is_enabled),
+        confirmText = generalGetString(MR.strings.la_notice_turn_on),
+        onConfirm = {
+          laNoticeShown.set(true)
+          withBGApi { setPasscode() }
+        },
+        onDismiss = { AlertManager.shared.hideAlert() }
+      )
     }
   }
 
@@ -389,6 +388,11 @@ def apply(project: Path) -> None:
             "      && chatModel.chats.size > 3\n",
             "      && chatModel.chats.size >= 0\n",
             "show mandatory PIN setup immediately after onboarding",
+        ),
+        (
+            "      !chatModel.controller.appPrefs.laNoticeShown.get()\n      && !appPrefs.performLA.get()\n      && showAdvertiseLAAlert",
+            "      ((appPlatform.isAndroid && (!appPrefs.performLA.get() || !appPrefs.selfDestruct.get())) ||\n        (!chatModel.controller.appPrefs.laNoticeShown.get() && !appPrefs.performLA.get()))\n      && showAdvertiseLAAlert",
+            "resume mandatory PIN/alarm setup after interruption and on upgrades",
         )
     ])
 
