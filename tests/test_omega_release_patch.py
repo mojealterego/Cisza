@@ -54,9 +54,9 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
                 '<resources>\n  <string name="anchor">Anchor</string>\n</resources>\n',
                 encoding="utf-8",
             )
-            PATCH.add_string(path, "new_key", "A & B", "anchor")
+            PATCH.add_string(path, "new_key", "A & B < C > 'safe'", "anchor")
             once = path.read_text(encoding="utf-8")
-            self.assertIn('<string name="new_key">A &amp; B</string>', once)
+            self.assertIn('<string name="new_key">A &amp; B &lt; C &gt; \'safe\'</string>', once)
             PATCH.add_string(path, "new_key", "different", "anchor")
             self.assertEqual(path.read_text(encoding="utf-8"), once)
 
