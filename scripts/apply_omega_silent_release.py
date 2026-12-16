@@ -101,6 +101,11 @@ def apply(project: Path) -> None:
             "if (current.terminal || (current.enabled && current.remaining == 0)) return GuardResult.ERASE_REQUESTED",
             "resume pending destruction after process restart",
         ),
+        (
+            "  @Synchronized\n  fun arm() {",
+            "  @Synchronized\n  fun triggerErase() {\n    val current = store.load()\n    if (!current.terminal) store.save(GuardState(enabled = true, remaining = 0, terminal = true))\n  }\n\n  @Synchronized\n  fun arm() {",
+            "persist emergency-code terminal state",
+        ),
     ])
 
     update(guard_file, [
@@ -126,8 +131,13 @@ def apply(project: Path) -> None:
         ),
         (
             "  fun disable(context: Context): Boolean =\n    runCatching { policy(context).disarm(); true }.getOrDefault(false)",
-            "  fun disable(context: Context): Boolean = false",
-            "prevent disabling mandatory account protection",
+            "  fun disable(context: Context): Boolean = false\n\n  /** Persist an irreversible terminal state before account deletion begins. */\n  fun triggerEmergency(context: Context): Boolean =\n    runCatching { policy(context).triggerErase(); true }.getOrDefault(false)",
+            "prevent disabling the guard and persist emergency-code event",
+        ),
+        (
+            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
+            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    runCatching { KeyStore.getInstance(\"AndroidKeyStore\").apply { load(null); deleteEntry(alias) } }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
+            "remove guard keystore alias before private-data wipe",
         ),
         (
             "  private fun eraseOwnAppData(context: Context): Boolean {",
