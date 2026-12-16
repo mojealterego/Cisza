@@ -12,6 +12,9 @@ actual fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult {
   }
 }
 
+actual fun ciszaGuardIsErasePending(): Boolean =
+  mainActivity.get()?.applicationContext?.let { CiszaGuard.isErasePending(it) } ?: false
+
 actual fun ciszaGuardDisarmOnLockChange() {
   mainActivity.get()?.applicationContext?.let { CiszaGuard.disable(it) }
 }
