@@ -30,6 +30,11 @@ jobs:
             java -version
             sdkmanager --version
       - run:
+          name: Verify the Android image toolchain before expensive compilation
+          command: |
+            set -euo pipefail
+            scripts/verify-circleci-android-env.sh
+      - run:
           name: Validate release patcher and Python regression tests
           command: |
             set -euo pipefail
