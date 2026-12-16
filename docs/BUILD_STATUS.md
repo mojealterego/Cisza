@@ -10,28 +10,36 @@
 - Poprzedni stan ochrony `enabled=false` jest migrowany do obowiązkowego limitu trzech prób.
 - Zdalne żądania usunięcia są wykonywane dla profili znanych aplikacji; lokalne klucze i baza nie są czyszczone, dopóki żądania nie zostaną zaakceptowane.
 - Testy czystej logiki Kotlin zostały uruchomione lokalnie: **20/20 PASS**. Nie są to testy Android SDK, instrumentacyjne ani E2E.
-- Patcher ma osobny zestaw testów Pythona w `tests/test_omega_release_patch.py`; workflow uruchamia je przed importem źródeł.
+- Patcher ma osobny zestaw testów Pythona w `tests/test_omega_release_patch.py`; oba pipeline'y uruchamiają je przed importem źródeł.
 
-## Blokada APK
+## Darmowa ścieżka budowania
 
-Ostatnia próba Actions: [run 49747101059](https://github.com/mojealterego/Cisza/actions/runs/49747101059), job `153249265472`, commit `3d5e8b19d8599e4ea6b99427f342406b6ab8b0e2`.
+- Dodano `.circleci/config.yml` na `main`. Pipeline buduje tylko gałąź `main`, odtwarza źródła upstream, nakłada patch Omega, uruchamia testy, buduje natywne biblioteki i APK arm64, podpisuje APK kluczem debug i publikuje APK oraz SHA-256 jako artefakty CircleCI.
+- Konfiguracja używa obrazu Android CircleCI i klasy `large`. Nie zawiera tokenu płatniczego, klucza produkcyjnego ani automatycznego zakupu kredytów.
+- Do uruchomienia potrzebne jest jednorazowe połączenie publicznego repozytorium GitHub z CircleCI: https://app.circleci.com/ . Projekt musi pozostać na planie Free; nie wybierać planu Performance/Scale ani płatnego doładowania.
+- Oficjalna dokumentacja CircleCI opisuje darmowy limit planu Free i dodatkową pulę dla publicznych projektów open source: https://circleci.com/docs/guides/plans-pricing/credits/ oraz https://circleci.com/pricing/.
+- Samo dodanie konfiguracji nie oznacza, że build już ruszył. Pierwsze uruchomienie będzie możliwe po podłączeniu repozytorium w panelu CircleCI.
 
-Metadane joba pokazują:
+## GitHub Actions — wcześniejsza blokada
+
+Ostatnia zarejestrowana próba Actions: [run 49747101059](https://github.com/mojealterego/Cisza/actions/runs/49747101059), job `153249265472`, commit `3d5e8b19d8599e4ea6b99427f342406b6ab8b0e2`.
+
+Metadane joba pokazały:
 - `runner_id = 0`;
 - pusty `runner_name`;
 - `steps = []`;
 - brak logów wykonania;
 - zakończenie przed pierwszym krokiem.
 
-Takie samo zachowanie powtórzyło się na `ubuntu-24.04`, `ubuntu-latest` i `ubuntu-22.04`. Wobec braku przydzielonego runnera nie ma dowodu, że workflow doszedł do rekonstrukcji źródeł, testów Kotlin, Nix, Gradle ani kompilacji Androida. To nie jest błąd Gradle ani błąd źródła potwierdzony przez kompilator.
+Takie samo zachowanie powtórzyło się na `ubuntu-24.04`, `ubuntu-latest` i `ubuntu-22.04`. Nie ma dowodu, że te uruchomienia doszły do rekonstrukcji źródeł, testów Kotlin, Nix, Gradle ani kompilacji Androida.
 
 ## Co pozostaje do zrobienia
 
-1. Przywrócić możliwość przydzielania hosted runnerów dla repozytorium/konta albo uruchomić zatwierdzony zewnętrzny build.
-2. Odtworzyć pełne źródło z przypiętego upstream i nałożyć patch Omega.
-3. Uruchomić testy patchera, 20 testów polityki Kotlin, weryfikację zasobów i type-check Android.
+1. Podłączyć repozytorium `mojealterego/Cisza` w CircleCI na planie Free.
+2. Uruchomić pipeline i poprawić ewentualne błędy środowiska ujawnione przez rzeczywisty build.
+3. Potwierdzić testy patchera, 20 testów polityki Kotlin, weryfikację zasobów i kompilację Androida.
 4. Zbudować natywne biblioteki Haskell i arm64 FOSS APK.
 5. Zweryfikować podpis, package ID `pl.omega.cisza`, instalację i działanie na Androidzie.
-6. Wykonać E2E na dwóch urządzeniach, w tym online/offline i ponowienie usuwania po przerwanym połączeniu.
+6. Wykonać E2E online/offline i ponowienie usuwania po przerwanym połączeniu.
 
-**Status wydania: BLOCKED — brak działającego przydziału runnera. APK nie został zbudowany, podpisany ani przetestowany na urządzeniu.**
+**Status wydania: BUILD CONFIGURED — oczekuje na jednorazowe połączenie CircleCI. APK nadal nie został zbudowany, podpisany ani przetestowany na urządzeniu.**
