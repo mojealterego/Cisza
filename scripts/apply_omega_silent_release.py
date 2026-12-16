@@ -146,8 +146,13 @@ def apply(project: Path) -> None:
             "prevent disabling the guard and persist emergency-code event",
         ),
         (
-            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
-            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
+            "  private fun key(): SecretKey = keyStore.getKey(alias, null) as? SecretKey",
+            "  /** Remove the terminal guard key only after all remote deletion requests are accepted. */\n  fun destroyKey(): Boolean = runCatching {\n    if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)\n    !keyStore.containsAlias(alias)\n  }.getOrDefault(false)\n\n  private fun key(): SecretKey = keyStore.getKey(alias, null) as? SecretKey",
+            "add explicit guard-keystore alias destruction",
+        ),
+        (
+            "    // Best-effort removal of SimpleX-managed Keystore aliases, then Android's private-data wipe.\n    // Data stored by peers, external backups and SAF files are outside this application's control.\n    runCatching { DatabaseUtils.ksDatabasePassword.remove() }",
+            "    // Do not clear the app unless the terminal guard key can also be removed.\n    // This path is reached only after all known remote account deletions were accepted.\n    val guardKeyRemoved = runCatching { EncryptedGuardStore(context.applicationContext).destroyKey() }.getOrDefault(false)\n    if (!guardKeyRemoved) return false\n    // Best-effort removal of SimpleX-managed Keystore aliases, then Android's private-data wipe.\n    // Data stored by peers, external backups and SAF files are outside this application's control.\n    runCatching { DatabaseUtils.ksDatabasePassword.remove() }",
             "remove guard keystore alias before private-data wipe",
         ),
         (
@@ -194,7 +199,7 @@ def apply(project: Path) -> None:
         ),
         (
             "        deleteStorageAndRestart(m, sdPassword) { r ->\n          authRequest.completed(r)\n        }",
-            "        if (ciszaGuardTriggerEmergency()) {\n          destroyAccountForSecurityEvent(m) { result ->\n            authRequest.completed(result)\n          }\n        } else {\n          authRequest.completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_locked)))\n        }",
+            "        allowToReact.value = false\n        if (ciszaGuardTriggerEmergency()) {\n          destroyAccountForSecurityEvent(m) { result ->\n            authRequest.completed(result)\n          }\n        } else {\n          authRequest.completed(LAResult.Error(generalGetString(MR.strings.cisza_guard_locked)))\n        }",
             "route alarm code through account destruction",
         ),
         (
