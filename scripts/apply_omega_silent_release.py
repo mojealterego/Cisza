@@ -218,20 +218,20 @@ def apply(project: Path) -> None:
         auth_file,
         "private fun deleteStorageAndRestart(m: ChatModel, password: String, completed: (LAResult) -> Unit) {",
         "\nsuspend fun reinitChatController() {",
-        destroy_helper + "private fun deleteStorageAndRestart(m: ChatModel, password: String, completed: (LAResult) -> Unit) {",
+        destroy_helper,
         "private fun destroyAccountForSecurityEvent",
         "ordered account/SMP deletion before local wipe",
     )
 
     show_lock_notice = """  fun showLANotice(laNoticeShown: SharedPreference<Boolean>) {
     Log.d(TAG, "showLANotice")
-    if (!laNoticeShown.get() && !appPrefs.performLA.get()) {
-      laNoticeShown.set(true)
+    if (!laNoticeShown.get()) {
       if (appPlatform.isAndroid) {
-        // The Android first-run gate requires an app PIN: system biometrics are not counted
-        // by the three-attempt policy and therefore cannot be the only release credential.
-        setPasscode()
-      } else {
+        // The Android first-run gate requires both an app PIN and a distinct emergency code.
+        // If the process is interrupted between setup screens, startup resumes the missing step.
+        if (appPrefs.performLA.get()) setEmergencyPasscode() else setPasscode()
+      } else if (!appPrefs.performLA.get()) {
+        laNoticeShown.set(true)
         AlertManager.shared.showAlertDialog(
           title = generalGetString(MR.strings.la_notice_title_simplex_lock),
           text = generalGetString(MR.strings.la_notice_to_protect_your_information_turn_on_simplex_lock_you_will_be_prompted_to_complete_authentication_before_this_feature_is_enabled),
@@ -242,6 +242,8 @@ def apply(project: Path) -> None:
           },
           onDismiss = { AlertManager.shared.hideAlert() }
         )
+      } else {
+        laNoticeShown.set(true)
       }
     }
   }
@@ -293,6 +295,7 @@ def apply(project: Path) -> None:
           reason = generalGetString(MR.strings.omega_alarm_code_setup_reason),
           submit = {
             appPrefs.selfDestruct.set(true)
+            appPrefs.laNoticeShown.set(true)
             laTurnedOnAlert()
           },
           cancel = {
