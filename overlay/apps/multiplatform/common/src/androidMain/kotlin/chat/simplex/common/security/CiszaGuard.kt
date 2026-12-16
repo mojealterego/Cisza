@@ -124,6 +124,10 @@ internal object CiszaGuard {
     }
   } catch (_: Exception) { Status.LOCKED }
 
+  /** True only when a durable terminal deletion intent is present. Corrupt state is not treated as a deletion request. */
+  fun isErasePending(context: Context): Boolean =
+    runCatching { policy(context).state().terminal }.getOrDefault(false)
+
   fun authenticate(context: Context, verify: () -> Boolean): GuardResult =
     try { policy(context).authenticate(verify) }
     catch (_: Exception) { GuardResult.LOCKED }
