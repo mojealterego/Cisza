@@ -25,7 +25,7 @@
 
 ## GitHub Actions — wcześniejsza blokada
 
-Ostatnia zarejestrowana próba Actions: [run 49747101059](https://github.com/mojealterego/Cisza/actions/runs/49747101059), job `153249265472`, commit `3d5e8b19d8599e4ea6b99427f342406b6ab8b0e2`.
+Ostatnia zarejestrowana próba Actions: [run 49780701215](https://github.com/mojealterego/Cisza/actions/runs/49780701215), job `153362935092`, commit `c5438f83499d16905e9624a6a820511020176993`.
 
 Metadane joba pokazały:
 - `runner_id = 0`;
