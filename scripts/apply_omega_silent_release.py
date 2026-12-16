@@ -244,13 +244,17 @@ def apply(project: Path) -> None:
         "ordered account/SMP deletion before local wipe",
     )
 
-    show_lock_notice = """  fun showLANotice(laNoticeShown: SharedPreference<Boolean>) {
+    show_lock_notice = """  fun needsEmergencyPasscode(): Boolean =
+    !appPrefs.selfDestruct.get() ||
+      runCatching { DatabaseUtils.ksSelfDestructPassword.get() }.getOrNull() == null
+
+  fun showLANotice(laNoticeShown: SharedPreference<Boolean>) {
     Log.d(TAG, "showLANotice")
     if (appPlatform.isAndroid) {
       // Enforce both credentials even for installs upgraded from a previous CISZA preview.
       when {
         !appPrefs.performLA.get() -> setPasscode()
-        !appPrefs.selfDestruct.get() -> setEmergencyPasscode()
+        needsEmergencyPasscode() -> setEmergencyPasscode()
         else -> laNoticeShown.set(true)
       }
     } else if (!laNoticeShown.get() && !appPrefs.performLA.get()) {
@@ -402,7 +406,7 @@ def apply(project: Path) -> None:
         ),
         (
             "      !chatModel.controller.appPrefs.laNoticeShown.get()\n      && !appPrefs.performLA.get()\n      && showAdvertiseLAAlert",
-            "      ((appPlatform.isAndroid && (!appPrefs.performLA.get() || !appPrefs.selfDestruct.get())) ||\n        (!chatModel.controller.appPrefs.laNoticeShown.get() && !appPrefs.performLA.get()))\n      && showAdvertiseLAAlert",
+            "      ((appPlatform.isAndroid && (!appPrefs.performLA.get() || AppLock.needsEmergencyPasscode())) ||\n        (!chatModel.controller.appPrefs.laNoticeShown.get() && !appPrefs.performLA.get()))\n      && showAdvertiseLAAlert",
             "resume mandatory PIN/alarm setup after interruption and on upgrades",
         )
     ])
