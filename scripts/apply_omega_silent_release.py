@@ -149,7 +149,7 @@ def apply(project: Path) -> None:
     update(bridge_common, [
         (
             "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
             "platform deletion bridge",
         )
     ])
@@ -553,7 +553,7 @@ def apply(project: Path) -> None:
     if manifest.is_file():
         manifest_text = manifest.read_text(encoding="utf-8")
         manifest_text = manifest_text.replace('"product": "CISZA Ω Secure Messenger"', '"product": "Omega Silent Chat Ω"')
-        manifest_text = manifest_text.replace('"policy_jvm_tests": 16', '"policy_jvm_tests": 18')
+        manifest_text = manifest_text.replace('"policy_jvm_tests": 16', '"policy_jvm_tests": 19')
         manifest_text = manifest_text.replace('"android_apk_build": "blocked: missing SDK, Gradle distribution and native Haskell libraries"',
                                               '"android_apk_build": "pending automated build verification"')
         manifest.write_text(manifest_text, encoding="utf-8", newline="\n")
