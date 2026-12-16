@@ -8,14 +8,14 @@
 - Polish as the default interface language; retain the upstream language catalog and language selection.
 - Local app lock and biometric/system authentication where supported.
 - Three consecutive incorrect app-PIN attempts trigger terminal protection and account-destruction handling.
-- The emergency/destruct code uses the same destruction flow immediately.
-- Group conversations, Mesh, local AI and advanced memory are deferred to later updates.
+- The separate emergency/destruct code is mandatory on Android, must differ from the app PIN and cannot be disabled in settings.
+- No new group-chat, Mesh, local AI or advanced-memory work is planned for this first build. Existing group features inherited unchanged from SimpleX 7.0.2 may still be visible; they are not included in the first-release acceptance tests.
 
 ## Security behaviour
 
 The release patch is applied by `scripts/apply_omega_silent_release.py` after reconstructing the pinned source tree. It arms the three-attempt guard on first initialization, requests profile and SMP-queue deletion through SimpleX `apiDeleteUser(..., delSMPQueues = true)`, then requests Android to clear this installation's private app data.
 
-Remote queue deletion requires network connectivity. Profiles whose remote deletion requires an unavailable hidden-profile password may remain. The app cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or all remote attachment copies. Do not treat the procedure as a guarantee of worldwide data erasure.
+Remote queue deletion requires network connectivity. If any deletion request fails, the guard remains terminal and the app retries deletion on the next launch without verifying the PIN again; local database/password keys are not cleared until all locally known deletion requests have been accepted. Profiles whose remote deletion requires an unavailable hidden-profile password may remain. The app cannot erase copies already stored on recipients' devices, independent exports/backups, screenshots, or all remote attachment copies. Do not treat the procedure as a guarantee of worldwide data erasure.
 
 ## Source and build
 
