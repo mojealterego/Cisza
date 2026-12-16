@@ -491,8 +491,9 @@ def apply(project: Path) -> None:
             raise PatchError(f"multiple app_name entries in {locale_file}")
         if count == 1:
             branded_locales += 1
-            if locale_updated != locale_source:
-                locale_file.write_text(locale_updated, encoding="utf-8", newline="\n")
+        locale_updated = locale_updated.replace("CISZA Ω", "Omega Silent Chat Ω")
+        if locale_updated != locale_source:
+            locale_file.write_text(locale_updated, encoding="utf-8", newline="\n")
     if branded_locales == 0:
         raise PatchError("no localized app_name resources found")
 
