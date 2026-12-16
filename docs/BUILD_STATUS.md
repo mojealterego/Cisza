@@ -16,6 +16,8 @@
 
 - Dodano `.circleci/config.yml` na `main`. Pipeline buduje tylko gałąź `main`, odtwarza źródła upstream, nakłada patch Omega, uruchamia testy, buduje natywne biblioteki i APK arm64, podpisuje APK kluczem debug i publikuje APK oraz SHA-256 jako artefakty CircleCI.
 - Konfiguracja używa obrazu Android CircleCI i klasy `large`. Nie zawiera tokenu płatniczego, klucza produkcyjnego ani automatycznego zakupu kredytów.
+- Potwierdzono w oficjalnym Dockerfile obrazu `cimg/android:2026.11`, że `ANDROID_HOME=/home/circleci/android-sdk`, obecne są Android command-line tools oraz build-tools `35.0.0`, a w obrazie dostępny jest JDK 17. Dodano `scripts/verify-circleci-android-env.sh`; pipeline sprawdza SDK, `aapt`, `apksigner`, JDK 17 i `kotlinc` przed kosztowną kompilacją.
+- Oficjalny cennik potwierdza dostępność klasy Docker `large` w Free. Dla publicznego repozytorium open source CircleCI opisuje do 400 000 kredytów miesięcznie na buildy Linux; projekt ma pozostać publiczny i na Free.
 - Do uruchomienia potrzebne jest jednorazowe połączenie publicznego repozytorium GitHub z CircleCI: https://app.circleci.com/ . Projekt musi pozostać na planie Free; nie wybierać planu Performance/Scale ani płatnego doładowania.
 - Oficjalna dokumentacja CircleCI opisuje darmowy limit planu Free i dodatkową pulę dla publicznych projektów open source: https://circleci.com/docs/guides/plans-pricing/credits/ oraz https://circleci.com/pricing/.
 - Samo dodanie konfiguracji nie oznacza, że build już ruszył. Pierwsze uruchomienie będzie możliwe po podłączeniu repozytorium w panelu CircleCI.
