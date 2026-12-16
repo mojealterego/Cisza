@@ -25,6 +25,14 @@ fun LocalAuthView(m: ChatModel, authRequest: LocalAuthRequest) {
       // do nothing until submit action finishes to prevent concurrent removing of storage
     }
   }
+  LaunchedEffect(authRequest) {
+    if (ciszaGuardIsErasePending()) {
+      allowToReact.value = false
+      destroyAccountForSecurityEvent(m) { result ->
+        authRequest.completed(result)
+      }
+    }
+  }
   PasscodeView(passcode, authRequest.title ?: stringResource(MR.strings.la_enter_app_passcode), authRequest.reason, stringResource(MR.strings.submit_passcode), buttonsEnabled = allowToReact,
     submit = {
       val sdPassword = ksSelfDestructPassword.get()
