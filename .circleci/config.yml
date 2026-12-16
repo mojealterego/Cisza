@@ -1,0 +1,138 @@
+version: 2.1
+
+jobs:
+  build-android-arm64:
+    docker:
+      - image: cimg/android:2026.11
+    resource_class: large
+    working_directory: ~/project
+    environment:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      NIX_CONFIG: "experimental-features = nix-command flakes\nsandbox = false"
+    steps:
+      - checkout
+      - run:
+          name: Install build dependencies and Nix
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            sudo apt-get update
+            sudo apt-get install -y git curl zip unzip kotlin openjdk-17-jdk
+            export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+            echo 'export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64' >> "$BASH_ENV"
+            if ! command -v nix >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -fsSL https://nixos.org/nix/install -o /tmp/install-nix.sh
+              sh /tmp/install-nix.sh --no-daemon
+            fi
+            . "$HOME/.nix-profile/etc/profile.d/nix.sh"
+            nix --version
+            java -version
+            sdkmanager --version
+      - run:
+          name: Validate release patcher and Python regression tests
+          command: |
+            set -euo pipefail
+            python3 -m py_compile scripts/apply_omega_silent_release.py
+            python3 -m unittest discover -s tests -p 'test_omega_release_patch.py' -v
+            git diff --check
+      - run:
+          name: Reconstruct pinned upstream source
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            bash scripts/import-full-source.sh --upstream
+      - run:
+          name: Apply Omega Silent Chat release patch
+          command: |
+            set -euo pipefail
+            python3 scripts/apply_omega_silent_release.py project
+      - run:
+          name: Install pinned Android SDK components
+          no_output_timeout: 30m
+          command: |
+            set -euo pipefail
+            yes | sdkmanager --licenses >/dev/null
+            sdkmanager \
+              "platforms;android-35" \
+              "build-tools;35.0.0" \
+              "ndk;23.1.7779620" \
+              "cmake;3.22.1"
+      - run:
+          name: Verify source, localization and three-attempt policy
+          command: |
+            set -euo pipefail
+            python3 project/scripts/verify-cisza-source.py
+            bash project/scripts/test-cisza-guard.sh
+      - run:
+          name: Prepare Gradle wrapper command
+          command: |
+            set -euo pipefail
+            mkdir -p "$HOME/.local/bin"
+            printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' "$PWD/project/apps/multiplatform/gradlew" > "$HOME/.local/bin/gradle"
+            chmod 0755 "$HOME/.local/bin/gradle"
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Build native Haskell libraries and FOSS Android arm64 APK
+          no_output_timeout: 45m
+          command: |
+            set -euo pipefail
+            . "$HOME/.nix-profile/etc/profile.d/nix.sh"
+            builder="project/scripts/android/build-android.sh"
+            test -f "$builder"
+            python3 - "$builder" <<'PY'
+            from pathlib import Path
+            import sys
+            path = Path(sys.argv[1])
+            source = path.read_text()
+            old = 'tmp="$(mktemp -d -t)"'
+            new = 'tmp="$(mktemp -d)"'
+            if old in source:
+                source = source.replace(old, new, 1)
+                path.write_text(source)
+            elif new not in source:
+                raise SystemExit("Unexpected upstream mktemp line; refusing to patch")
+            PY
+            version_code="$(sed -n 's/^android.version_code=//p' project/apps/multiplatform/gradle.properties | head -n1)"
+            [[ "$version_code" =~ ^[0-9]+$ ]]
+            cd project
+            ARCHES=aarch64 scripts/android/build-android.sh -s -g "$version_code"
+      - run:
+          name: Sign and verify preview APK
+          command: |
+            set -euo pipefail
+            unsigned="$PWD/project/simplex-chat-arm64-v8a.apk"
+            test -s "$unsigned"
+            mkdir -p "$HOME/.android" artifacts
+            if [[ ! -s "$HOME/.android/debug.keystore" ]]; then
+              keytool -genkeypair -v \
+                -keystore "$HOME/.android/debug.keystore" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            output="$PWD/artifacts/Omega-Silent-Chat-0.1.0-arm64-preview.apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+              --ks "$HOME/.android/debug.keystore" \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --out "$output" "$unsigned"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$output"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$output" | grep -q "name='pl.omega.cisza'"
+            sha256sum "$output" > "$output.sha256"
+      - store_artifacts:
+          path: artifacts
+          destination: omega-silent-chat-android-arm64-preview
+
+workflows:
+  build-main:
+    jobs:
+      - build-android-arm64:
+          filters:
+            branches:
+              only: main
