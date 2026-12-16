@@ -35,7 +35,7 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
             path.write_text("gamma\n", encoding="utf-8")
             before = path.stat().st_mtime_ns
             PATCH.update(path, [("beta", "gamma", "already applied")])
-            self.assertEqual(path.read_text(encoding="utf-8"), "alpha\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "gamma\n")
             self.assertEqual(path.stat().st_mtime_ns, before)
 
     def test_update_region_replaces_only_the_named_region(self) -> None:
@@ -47,7 +47,7 @@ class ReleasePatchPrimitiveTests(unittest.TestCase):
             PATCH.update_region(path, "START", "END", "different\n", "RELEASE_MARKER", "fixture")
             self.assertEqual(path.read_text(encoding="utf-8"), "head\nnew\nRELEASE_MARKER\nEND\ntail\n")
 
-    def test_add_string_is_idempotent_and_escapes_ampersands(self) -> None:
+    def test_add_string_is_idempotent_and_escapes_xml_metacharacters(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "strings.xml"
             path.write_text(
