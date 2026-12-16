@@ -164,11 +164,11 @@ def apply(project: Path) -> None:
 
     update(bridge_common, [
         (
-            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\n\n/** Read the terminal intent without consuming an authentication attempt. */\nexpect fun ciszaGuardIsErasePending(): Boolean\n\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\nexpect fun ciszaGuardEraseLocalData(): Boolean\n\n/** Persist the emergency-code event before remote account deletion is attempted. */\nexpect fun ciszaGuardTriggerEmergency(): Boolean\n\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\\n\\n/** Called only after lock-mode transition has already been authorized. */",
+            "expect fun ciszaGuardAuthenticate(verify: () -> Boolean): CiszaGuardResult\\n\\n/** Read the terminal intent without consuming an authentication attempt. */\\nexpect fun ciszaGuardIsErasePending(): Boolean\\n\\n/** Android-only final local-data erasure, called after remote deletion requests are accepted. */\\nexpect fun ciszaGuardEraseLocalData(): Boolean\\n\\n/** Persist the emergency-code event before remote account deletion is attempted. */\\nexpect fun ciszaGuardTriggerEmergency(): Boolean\\n\\n/** Called only after lock-mode transition has already been authorized. */",
             "platform deletion bridge",
         )
     ])
-
     update(bridge_android, [
         (
             "actual fun ciszaGuardDisarmOnLockChange() {\n  mainActivity.get()?.applicationContext?.let { CiszaGuard.disable(it) }\n}",
