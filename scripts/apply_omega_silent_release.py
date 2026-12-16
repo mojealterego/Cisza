@@ -136,7 +136,7 @@ def apply(project: Path) -> None:
         ),
         (
             "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
-            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    runCatching { KeyStore.getInstance(\"AndroidKeyStore\").apply { load(null); deleteEntry(alias) } }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
+            "runCatching { DatabaseUtils.ksSelfDestructPassword.remove() }\n    runCatching { KeyStore.getInstance(\"AndroidKeyStore\").apply { load(null); deleteEntry(\"pl.omega.cisza.guard.counter.v1\") } }\n    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager",
             "remove guard keystore alias before private-data wipe",
         ),
         (
@@ -401,6 +401,11 @@ def apply(project: Path) -> None:
             "      get() = if (appPlatform == AppPlatform.ANDROID) SYSTEM else PASSCODE",
             "      get() = PASSCODE",
             "app PIN is the default authentication mode",
+        ),
+        (
+            "  fun toggleSelfDestruct(selfDestruct: SharedPreference<Boolean>) {\n    authenticate(",
+            "  fun toggleSelfDestruct(selfDestruct: SharedPreference<Boolean>) {\n    if (appPlatform.isAndroid && selfDestruct.get()) {\n      AlertManager.shared.showAlertDialog(\n        title = generalGetString(MR.strings.omega_lock_required),\n        text = generalGetString(MR.strings.omega_lock_required)\n      )\n      return\n    }\n    authenticate(",
+            "prevent disabling the required emergency code",
         ),
         (
             "  fun toggleLAMode(toLAMode: LAMode) {\n    authenticate(",
