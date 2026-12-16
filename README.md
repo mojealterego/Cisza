@@ -24,5 +24,6 @@ Remote queue deletion requires network connectivity. If any deletion request fai
 - `scripts/import-full-source.sh` — reconstructs the exact pinned SimpleX source tree under `project/`.
 - `scripts/apply_omega_silent_release.py` — applies the Omega Silent Chat release patch.
 - `.github/workflows/android-apk.yml` — builds the arm64 FOSS APK, verifies it, signs a preview build and publishes a pre-release asset.
+- `docs/BUILD_STATUS.md` — current verified build state, 20/20 JVM policy tests and the hosted-runner blocker.
 
-The first automated APK is a **preview/debug-key-signed build**, not a production-signed release. A production release requires a stable private signing key held outside the repository. No APK is considered delivered until the Actions build succeeds and the resulting APK is verified and installable.
+The planned first automated APK is a **preview/debug-key-signed build**, not a production-signed release. A production release requires a stable private signing key held outside the repository. The Kotlin policy test suite has passed 20/20 locally. The current Actions job fails before a runner is assigned (`runner_id=0`, no steps); no APK has yet been built, signed or installed. See `docs/BUILD_STATUS.md`.
